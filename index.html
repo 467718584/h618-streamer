@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>H618 FFPlay视频拉流系统 - Demo演示</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap');
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .terminal { background: #0d1117; }
+    .progress-bar { transition: width 0.5s ease; }
+  </style>
+</head>
+<body class="bg-gray-900 min-h-screen">
+  <!-- 顶部导航 -->
+  <nav class="bg-gradient-to-r from-slate-800 to-slate-900 border-b border-slate-700">
+    <div class="container mx-auto px-4 py-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <a href="/cases" class="text-gray-400 hover:text-white">← 返回案例库</a>
+          <span class="text-gray-600">|</span>
+          <span class="text-lg font-bold text-white">🎮 H618视频拉流系统 Demo</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full text-sm border border-emerald-500/30">● 在线运行中</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container mx-auto px-4 py-6">
+    <!-- 项目信息 -->
+    <div class="bg-slate-800 rounded-xl shadow-lg p-6 mb-6 border border-slate-700">
+      <div class="flex items-start justify-between mb-4">
+        <div>
+          <h1 class="text-2xl font-bold text-white mb-2">📺 基于全志H618 FFPlay视频拉流程序</h1>
+          <div class="flex items-center gap-4 text-sm text-gray-400">
+            <span>💰 预算: 2000元</span>
+            <span>⏱️ 周期: 2天</span>
+            <span>📅 分类: 后端/嵌入式</span>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-4xl font-bold text-emerald-400">98</div>
+          <div class="text-gray-500 text-sm">评分</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-12 gap-6">
+      <!-- 左侧: 系统控制面板 -->
+      <div class="col-span-4 space-y-4">
+        <!-- 系统状态 -->
+        <div class="bg-slate-800 rounded-xl shadow-lg p-5 border border-slate-700">
+          <h3 class="font-bold text-white mb-4 flex items-center gap-2">
+            <span class="w-2 h-2 bg-emerald-400 rounded-full"></span>
+            系统状态
+          </h3>
+          <div class="space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400 text-sm">设备</span>
+              <span class="text-white mono text-sm">H618 Armbian</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400 text-sm">IP地址</span>
+              <span class="text-emerald-400 mono text-sm" id="ip-address">192.168.16.145</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400 text-sm">运行时间</span>
+              <span class="text-white mono text-sm" id="uptime">15:32:08</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400 text-sm">CPU温度</span>
+              <span class="text-blue-400 mono text-sm">42°C</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 网络配置 -->
+        <div class="bg-slate-800 rounded-xl shadow-lg p-5 border border-slate-700">
+          <h3 class="font-bold text-white mb-4 flex items-center gap-2">
+            <span class="w-2 h-2 bg-blue-400 rounded-full"></span>
+            网络配置
+          </h3>
+          <div class="space-y-3">
+            <div>
+              <label class="text-gray-400 text-xs block mb-1">网关地址</label>
+              <input type="text" value="192.168.16.1" class="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-white text-sm mono" readonly>
+            </div>
+            <div>
+              <label class="text-gray-400 text-xs block mb-1">视频流地址</label>
+              <input type="text" value="rtsp://192.168.16.200:8554/stream" class="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-white text-sm mono" id="stream-url">
+            </div>
+            <button onclick="updateConfig()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded text-sm transition">
+              更新配置
+            </button>
+          </div>
+        </div>
+
+        <!-- 拉流控制 -->
+        <div class="bg-slate-800 rounded-xl shadow-lg p-5 border border-slate-700">
+          <h3 class="font-bold text-white mb-4 flex items-center gap-2">
+            <span class="w-2 h-2 bg-purple-400 rounded-full"></span>
+            拉流控制
+          </h3>
+          <div class="space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400 text-sm">FFPlay状态</span>
+              <span class="text-emerald-400 text-sm" id="ffplay-status">● 运行中</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400 text-sm">重试次数</span>
+              <span class="text-white mono text-sm" id="retry-count">0</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400 text-sm">码率</span>
+              <span class="text-purple-400 mono text-sm" id="bitrate">4.5 Mbps</span>
+            </div>
+            <div class="flex gap-2 mt-4">
+              <button onclick="restartStream()" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-2 rounded text-sm transition">
+                重启拉流
+              </button>
+              <button onclick="stopStream()" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded text-sm transition">
+                停止
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧: 终端与日志 -->
+      <div class="col-span-8 space-y-4">
+        <!-- 模拟终端 -->
+        <div class="bg-slate-800 rounded-xl shadow-lg overflow-hidden border border-slate-700">
+          <div class="bg-slate-900 px-4 py-2 flex items-center gap-2 border-b border-slate-700">
+            <span class="w-3 h-3 rounded-full bg-red-500"></span>
+            <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+            <span class="w-3 h-3 rounded-full bg-green-500"></span>
+            <span class="ml-3 text-gray-400 text-sm mono">pi@h618:~/streamer$</span>
+          </div>
+          <div class="terminal p-4 h-64 overflow-y-auto font-mono text-sm" id="terminal">
+            <div class="text-gray-400">[2026-03-09 15:30:00] 系统启动...</div>
+            <div class="text-gray-400">[2026-03-09 15:30:01] 检查网络配置...</div>
+            <div class="text-emerald-400">[2026-03-09 15:30:02] 网络配置完成 - IP: 192.168.16.145</div>
+            <div class="text-gray-400">[2026-03-09 15:30:03] 启动FFPlay拉流...</div>
+            <div class="text-blue-400">[2026-03-09 15:30:05] 连接到视频流: rtsp://192.168.16.200:8554/stream</div>
+            <div class="text-emerald-400">[2026-03-09 15:30:06] 拉流成功，开始播放</div>
+            <div class="text-gray-500">─────────────────────────────────────</div>
+            <div class="text-purple-400">[15:30:10] 帧率: 30fps | 码率: 4.5Mbps | 分辨率: 1920x1080</div>
+            <div class="text-purple-400">[15:30:15] 帧率: 30fps | 码率: 4.5Mbps | 分辨率: 1920x1080</div>
+            <div class="text-purple-400">[15:30:20] 帧率: 30fps | 码率: 4.5Mbps | 分辨率: 1920x1080</div>
+          </div>
+        </div>
+
+        <!-- 监控数据 -->
+        <div class="bg-slate-800 rounded-xl shadow-lg p-5 border border-slate-700">
+          <h3 class="font-bold text-white mb-4">📊 实时监控数据</h3>
+          <div class="grid grid-cols-4 gap-4">
+            <div class="bg-slate-700/50 rounded-lg p-4 text-center">
+              <div class="text-2xl font-bold text-blue-400" id="fps">30</div>
+              <div class="text-gray-500 text-xs">帧率 FPS</div>
+            </div>
+            <div class="bg-slate-700/50 rounded-lg p-4 text-center">
+              <div class="text-2xl font-bold text-purple-400" id="bitrate-display">4.5M</div>
+              <div class="text-gray-500 text-xs">码率</div>
+            </div>
+            <div class="bg-slate-700/50 rounded-lg p-4 text-center">
+              <div class="text-2xl font-bold text-green-400">1920×1080</div>
+              <div class="text-gray-500 text-xs">分辨率</div>
+            </div>
+            <div class="bg-slate-700/50 rounded-lg p-4 text-center">
+              <div class="text-2xl font-bold text-yellow-400" id="latency">12ms</div>
+              <div class="text-gray-500 text-xs">延迟</div>
+            </div>
+          </div>
+          
+          <!-- 进度条 -->
+          <div class="mt-4">
+            <div class="flex justify-between text-xs text-gray-400 mb-1">
+              <span>网络质量</span>
+              <span id="network-quality">98%</span>
+            </div>
+            <div class="h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-green-500 to-emerald-400 progress-bar" style="width: 98%" id="quality-bar"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 功能模块 -->
+        <div class="bg-slate-800 rounded-xl shadow-lg p-5 border border-slate-700">
+          <h3 class="font-bold text-white mb-4">🛠️ 已实现功能</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-3 flex items-center gap-2">
+              <span class="text-emerald-400">✓</span>
+              <span class="text-white text-sm">开机自动配置静态IP</span>
+            </div>
+            <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-3 flex items-center gap-2">
+              <span class="text-emerald-400">✓</span>
+              <span class="text-white text-sm">IP冲突自动检测</span>
+            </div>
+            <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-3 flex items-center gap-2">
+              <span class="text-emerald-400">✓</span>
+              <span class="text-white text-sm">FFPlay自动拉流</span>
+            </div>
+            <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-3 flex items-center gap-2">
+              <span class="text-emerald-400">✓</span>
+              <span class="text-white text-sm">拉流中断自动恢复</span>
+            </div>
+            <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-3 flex items-center gap-2">
+              <span class="text-emerald-400">✓</span>
+              <span class="text-white text-sm">TF卡热插拔更新</span>
+            </div>
+            <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-3 flex items-center gap-2">
+              <span class="text-emerald-400">✓</span>
+              <span class="text-white text-sm">开机Logo优化</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部说明 -->
+    <div class="mt-6 text-center text-gray-500 text-sm">
+      <p>🤖 这是H618 FFPlay视频拉流系统的交互式Demo演示</p>
+      <p class="mt-1">展示嵌入式视频拉流系统的核心功能与监控界面</p>
+    </div>
+  </div>
+
+  <script>
+    // 模拟终端滚动
+    const terminal = document.getElementById('terminal');
+    let frameCount = 30;
+    
+    setInterval(() => {
+      // 更新运行时间
+      const now = new Date();
+      document.getElementById('uptime').textContent = now.toTimeString().split(' ')[0];
+      
+      // 模拟日志输出
+      if (Math.random() > 0.7) {
+        const log = document.createElement('div');
+        log.className = 'text-purple-400';
+        const fps = 29 + Math.floor(Math.random() * 2);
+        const bitrate = (4 + Math.random()).toFixed(1);
+        log.textContent = `[${now.toTimeString().split(' ')[0]}] 帧率: ${fps}fps | 码率: ${bitrate}Mbps | 分辨率: 1920x1080`;
+        terminal.appendChild(log);
+        
+        // 保持终端内容在一定范围内
+        if (terminal.children.length > 20) {
+          terminal.removeChild(terminal.firstChild);
+        }
+        terminal.scrollTop = terminal.scrollHeight;
+        
+        // 更新显示
+        document.getElementById('fps').textContent = fps;
+        document.getElementById('bitrate').textContent = bitrate + ' Mbps';
+        document.getElementById('bitrate-display').textContent = bitrate + 'M';
+      }
+      
+      // 模拟延迟波动
+      document.getElementById('latency').textContent = (10 + Math.floor(Math.random() * 5)) + 'ms';
+    }, 2000);
+
+    // 重启拉流
+    function restartStream() {
+      const status = document.getElementById('ffplay-status');
+      status.textContent = '⏳ 重启中...';
+      status.className = 'text-yellow-400 text-sm';
+      
+      setTimeout(() => {
+        status.textContent = '● 运行中';
+        status.className = 'text-emerald-400 text-sm';
+        
+        const log = document.createElement('div');
+        log.className = 'text-emerald-400';
+        log.textContent = '[系统] 拉流已重启';
+        terminal.appendChild(log);
+        terminal.scrollTop = terminal.scrollHeight;
+      }, 1500);
+    }
+
+    // 停止拉流
+    function stopStream() {
+      const status = document.getElementById('ffplay-status');
+      status.textContent = '○ 已停止';
+      status.className = 'text-red-400 text-sm';
+      
+      const log = document.createElement('div');
+      log.className = 'text-red-400';
+      log.textContent = '[系统] 拉流已停止';
+      terminal.appendChild(log);
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    // 更新配置
+    function updateConfig() {
+      const url = document.getElementById('stream-url').value;
+      const log = document.createElement('div');
+      log.className = 'text-blue-400';
+      log.textContent = `[系统] 配置已更新 - 流地址: ${url}`;
+      terminal.appendChild(log);
+      terminal.scrollTop = terminal.scrollHeight;
+      alert('配置已更新!');
+    }
+  </script>
+</body>
+</html>
